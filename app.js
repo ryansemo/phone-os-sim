@@ -7,6 +7,9 @@ const wifiIcon = document.getElementById('wifi-icon');
 const bluetoothIcon = document.getElementById('bluetooth-icon');
 const batteryLevel = document.getElementById('battery-level');
 const homeIndicator = document.getElementById('home-indicator');
+const controlCenter = document.getElementById('control-center');
+const controlCenterButton = document.getElementById('control-center-button');
+const powerMenu = document.getElementById('power-menu');
 
 const APP_COLORS = {
   messages: '#34c759',
@@ -46,7 +49,79 @@ function appButton(app) {
     </button>`;
 }
 
+function renderPowerMenu() {
+  return `
+    <div class="power-menu-panel">
+      <h2>Power options</h2>
+      <button data-action="shut-down">Shut down</button>
+      <button data-action="restart">Restart</button>
+      <button class="emergency-mode" data-action="emergency-mode">Emergency mode</button>
+      <button data-action="close-power-menu">Cancel</button>
+    </div>`;
+}
+
+function renderPowerOff() {
+  return `
+    <section class="power-off-screen">
+      <div class="power-off-symbol">⏻</div>
+      <p>Phone off</p>
+      <button data-action="power-button">Power on</button>
+    </section>`;
+}
+
+function renderControlCenter(state) {
+  const track = state.tracks[state.trackIndex];
+  const toggles = [
+    { label: 'Wi-Fi', active: state.wifi, action: 'toggle-wifi' },
+    { label: 'Bluetooth', active: state.bluetooth, action: 'toggle-bluetooth' },
+    { label: 'Airplane', active: state.airplaneMode, action: 'toggle-airplane' },
+    { label: 'Flashlight', active: state.flashlight, action: 'toggle-flashlight' },
+    { label: 'Dark mode', active: state.darkMode, action: 'toggle-dark' }
+  ];
+  return `
+    <div class="control-center-panel">
+      <div class="control-center-header">
+        <h2>Control Center</h2>
+        <button class="control-close" data-action="close-control-center" aria-label="Close Control Center">×</button>
+      </div>
+      <div class="control-grid">
+        ${toggles.map((toggle) => `
+          <button class="control-toggle ${toggle.active ? 'active' : ''}" data-action="${toggle.action}" aria-pressed="${toggle.active}">
+            <span>${toggle.label}</span>
+            <small>${toggle.active ? 'On' : 'Off'}</small>
+          </button>`).join('')}
+      </div>
+      <div class="control-sliders">
+        <label class="control-slider">
+          <span>Brightness <strong>${state.brightness}%</strong></span>
+          <input type="range" min="0" max="100" value="${state.brightness}" data-input="brightness">
+        </label>
+        <label class="control-slider">
+          <span>Volume <strong>${state.volume}%</strong></span>
+          <input type="range" min="0" max="100" value="${state.volume}" data-input="volume">
+        </label>
+      </div>
+      <div class="control-music">
+        <div>
+          <strong>${escapeHTML(track.title)}</strong>
+          <span>${escapeHTML(track.artist)}</span>
+        </div>
+        <button data-action="toggle-music">${state.playing ? 'Pause' : 'Play'}</button>
+        <button data-action="next-track">Next</button>
+      </div>
+    </div>`;
+}
+
 function renderLockScreen(state) {
+  if (state.emergencyMode) {
+    return `
+      <section class="lock-screen emergency-screen">
+        <div class="emergency-symbol">⏻</div>
+        <h1>Emergency Mode</h1>
+        <p>Essential functions only</p>
+        <button class="unlock-button" data-action="power-button">Power options</button>
+      </section>`;
+  }
   const notifications = state.notifications.length
     ? state.notifications.map((notification) => `
       <div class="lock-notification">
@@ -295,6 +370,7 @@ function render() {
   const state = os.getState();
   phone.classList.toggle('light', !state.darkMode);
   phone.classList.toggle('app-open', !state.isLocked && Boolean(state.activeApp));
+  phone.classList.toggle('powered-off', state.isPoweredOff);
   wallpaper.className = `wallpaper wallpaper-${state.wallpaper}`;
   statusTime.textContent = state.clock;
   wifiIcon.textContent = state.wifi ? '●' : '○';
@@ -303,8 +379,15 @@ function render() {
   bluetoothIcon.classList.toggle('disabled', !state.bluetooth);
   batteryLevel.style.width = `${state.battery}%`;
   homeIndicator.hidden = state.isLocked;
+  controlCenter.hidden = !state.controlCenterOpen;
+  controlCenterButton.setAttribute('aria-expanded', String(state.controlCenterOpen));
+  controlCenter.innerHTML = state.controlCenterOpen ? renderControlCenter(state) : '';
+  powerMenu.hidden = !state.powerMenuOpen;
+  powerMenu.innerHTML = state.powerMenuOpen ? renderPowerMenu() : '';
   content.className = state.isLocked ? 'locked' : state.activeApp ? 'application' : 'home';
-  if (state.isLocked) {
+  if (state.isPoweredOff) {
+    content.innerHTML = renderPowerOff();
+  } else if (state.isLocked) {
     content.innerHTML = renderLockScreen(state);
   } else if (state.activeApp) {
     content.innerHTML = renderApp(state);
@@ -325,6 +408,7 @@ function previewRingtone(id) {
   }
   if (ringtone.src) {
     previewAudio = new Audio(ringtone.src);
+    previewAudio.volume = os.getState().volume / 100;
     previewAudio.play().catch(() => {});
     return;
   }
@@ -332,13 +416,14 @@ function previewRingtone(id) {
   if (!AudioContextClass) return;
   audioContext = audioContext || new AudioContextClass();
   const notes = id === 'classic' ? [523.25, 659.25, 783.99] : [392, 493.88, 587.33];
+  const volume = os.getState().volume / 100;
   notes.forEach((frequency, index) => {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
     const start = audioContext.currentTime + index * 0.18;
     oscillator.frequency.value = frequency;
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.2, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.2 * volume), start + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
@@ -352,6 +437,11 @@ document.addEventListener('click', (event) => {
   if (!target) return;
   const action = target.dataset.action;
   if (action === 'unlock') os.unlock();
+  if (action === 'power-button') os.powerButton();
+  if (action === 'shut-down') os.shutdown();
+  if (action === 'restart') os.restart();
+  if (action === 'emergency-mode') os.enableEmergencyMode();
+  if (action === 'close-power-menu') os.closePowerMenu();
   if (action === 'home') os.goHome();
   if (action === 'open-app') os.openApp(target.dataset.id);
   if (action === 'conversation') os.selectConversation(target.dataset.id);
@@ -359,6 +449,10 @@ document.addEventListener('click', (event) => {
   if (action === 'toggle-wifi') os.toggleWifi();
   if (action === 'toggle-bluetooth') os.toggleBluetooth();
   if (action === 'toggle-dark') os.toggleDarkMode();
+  if (action === 'toggle-control-center') os.toggleControlCenter();
+  if (action === 'close-control-center') os.closeControlCenter();
+  if (action === 'toggle-airplane') os.toggleAirplane();
+  if (action === 'toggle-flashlight') os.toggleFlashlight();
   if (action === 'set-wallpaper') os.setWallpaper(target.dataset.id);
   if (action === 'toggle-music') os.toggleMusic();
   if (action === 'next-track') os.nextTrack();
@@ -389,6 +483,12 @@ document.addEventListener('change', (event) => {
   if (event.target.matches('[data-input="alarm-time"]')) {
     os.setAlarmTime(event.target.value);
   }
+  if (event.target.matches('[data-input="brightness"]')) {
+    os.setBrightness(event.target.value);
+  }
+  if (event.target.matches('[data-input="volume"]')) {
+    os.setVolume(event.target.value);
+  }
 });
 
 document.addEventListener('submit', (event) => {
@@ -403,7 +503,7 @@ document.addEventListener('submit', (event) => {
   }
 });
 
-document.getElementById('power-button').addEventListener('click', () => os.lock());
+document.getElementById('power-button').addEventListener('click', () => os.powerButton());
 homeIndicator.addEventListener('click', () => os.goHome());
 os.subscribe(render);
 os.tick();

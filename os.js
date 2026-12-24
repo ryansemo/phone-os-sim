@@ -78,6 +78,14 @@
       wifi: true,
       bluetooth: true,
       darkMode: true,
+      controlCenterOpen: false,
+      isPoweredOff: false,
+      powerMenuOpen: false,
+      emergencyMode: false,
+      airplaneMode: false,
+      flashlight: false,
+      brightness: 80,
+      volume: 60,
       wallpaper: 'aurora',
       activeConversation: 'maya',
       conversations: [
@@ -183,7 +191,7 @@
     }
 
     lock() {
-      this.state = { ...this.state, isLocked: true, activeApp: null };
+      this.state = { ...this.state, isLocked: true, activeApp: null, controlCenterOpen: false, powerMenuOpen: false };
       this.emit();
     }
 
@@ -297,6 +305,50 @@
       this.emit();
     }
 
+    toggleControlCenter() {
+      this.state = { ...this.state, controlCenterOpen: !this.state.controlCenterOpen };
+      this.emit();
+    }
+
+    closeControlCenter() {
+      this.state = { ...this.state, controlCenterOpen: false };
+      this.emit();
+    }
+
+    toggleAirplane() {
+      const airplaneMode = !this.state.airplaneMode;
+      this.state = {
+        ...this.state,
+        airplaneMode,
+        wifi: !airplaneMode,
+        bluetooth: !airplaneMode
+      };
+      this.emit();
+    }
+
+    toggleFlashlight() {
+      this.state = { ...this.state, flashlight: !this.state.flashlight };
+      this.emit();
+    }
+
+    setBrightness(value) {
+      const brightness = Number(value);
+      if (Number.isNaN(brightness)) {
+        return;
+      }
+      this.state = { ...this.state, brightness: Math.max(0, Math.min(100, Math.round(brightness))) };
+      this.emit();
+    }
+
+    setVolume(value) {
+      const volume = Number(value);
+      if (Number.isNaN(volume)) {
+        return;
+      }
+      this.state = { ...this.state, volume: Math.max(0, Math.min(100, Math.round(volume))) };
+      this.emit();
+    }
+
     toggleWifi() {
       this.state = { ...this.state, wifi: !this.state.wifi };
       this.emit();
@@ -402,6 +454,71 @@
         return;
       }
       this.state = { ...this.state, selectedRingtone: id };
+      this.emit();
+    }
+
+    powerButton() {
+      if (this.state.isPoweredOff) {
+        this.powerOn();
+      } else {
+        this.togglePowerMenu();
+      }
+    }
+
+    togglePowerMenu() {
+      if (this.state.isPoweredOff) {
+        return;
+      }
+      this.state = {
+        ...this.state,
+        powerMenuOpen: !this.state.powerMenuOpen,
+        controlCenterOpen: false
+      };
+      this.emit();
+    }
+
+    closePowerMenu() {
+      this.state = { ...this.state, powerMenuOpen: false };
+      this.emit();
+    }
+
+    shutdown() {
+      this.state = {
+        ...this.state,
+        isPoweredOff: true,
+        isLocked: true,
+        activeApp: null,
+        powerMenuOpen: false,
+        controlCenterOpen: false
+      };
+      this.emit();
+    }
+
+    powerOn() {
+      this.state = {
+        ...this.state,
+        isPoweredOff: false,
+        isLocked: true,
+        powerMenuOpen: false,
+        emergencyMode: false
+      };
+      this.emit();
+    }
+
+    restart() {
+      this.state = createInitialState(new Date());
+      this.emit();
+    }
+
+    enableEmergencyMode() {
+      this.state = {
+        ...this.state,
+        emergencyMode: true,
+        isLocked: true,
+        activeApp: null,
+        powerMenuOpen: false,
+        controlCenterOpen: false
+      };
       this.emit();
     }
 
