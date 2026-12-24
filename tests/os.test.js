@@ -190,6 +190,79 @@ test('creates one alarm notification per day', () => {
   assert.equal(os.getState().notifications.length, initialNotifications + 1);
 });
 
+test('opens and closes the control center', () => {
+  const os = createOS();
+  assert.equal(os.getState().controlCenterOpen, false);
+  os.toggleControlCenter();
+  assert.equal(os.getState().controlCenterOpen, true);
+  os.closeControlCenter();
+  assert.equal(os.getState().controlCenterOpen, false);
+  os.toggleControlCenter();
+  os.lock();
+  assert.equal(os.getState().controlCenterOpen, false);
+});
+
+test('controls airplane mode and flashlight', () => {
+  const os = createOS();
+  os.toggleAirplane();
+  assert.equal(os.getState().airplaneMode, true);
+  assert.equal(os.getState().wifi, false);
+  assert.equal(os.getState().bluetooth, false);
+  os.toggleAirplane();
+  assert.equal(os.getState().airplaneMode, false);
+  assert.equal(os.getState().wifi, true);
+  assert.equal(os.getState().bluetooth, true);
+  os.toggleFlashlight();
+  assert.equal(os.getState().flashlight, true);
+});
+
+test('sets brightness and volume within bounds', () => {
+  const os = createOS();
+  os.setBrightness(45);
+  assert.equal(os.getState().brightness, 45);
+  os.setBrightness(150);
+  assert.equal(os.getState().brightness, 100);
+  os.setBrightness(-10);
+  assert.equal(os.getState().brightness, 0);
+  os.setVolume(35);
+  assert.equal(os.getState().volume, 35);
+  os.setVolume(120);
+  assert.equal(os.getState().volume, 100);
+});
+
+test('opens and closes the power menu', () => {
+  const os = createOS();
+  os.powerButton();
+  assert.equal(os.getState().powerMenuOpen, true);
+  os.closePowerMenu();
+  assert.equal(os.getState().powerMenuOpen, false);
+});
+
+test('shuts down and powers on', () => {
+  const os = createOS();
+  os.shutdown();
+  assert.equal(os.getState().isPoweredOff, true);
+  assert.equal(os.getState().isLocked, true);
+  os.powerButton();
+  assert.equal(os.getState().isPoweredOff, false);
+  assert.equal(os.getState().isLocked, true);
+});
+
+test('restarts and enters emergency mode', () => {
+  const os = createOS();
+  os.unlock();
+  os.openApp('calculator');
+  os.calculatorInput('9');
+  os.enableEmergencyMode();
+  assert.equal(os.getState().emergencyMode, true);
+  assert.equal(os.getState().isLocked, true);
+  assert.equal(os.getState().activeApp, null);
+  os.restart();
+  assert.equal(os.getState().emergencyMode, false);
+  assert.equal(os.getState().calculatorDisplay, '0');
+  assert.equal(os.getState().isLocked, true);
+});
+
 test('notifies subscribers and supports unsubscribing', () => {
   const os = createOS();
   let calls = 0;

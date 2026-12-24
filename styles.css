@@ -1018,6 +1018,265 @@ input:focus-visible {
   background: #4b5563;
 }
 
+.control-center-button,
+.power-menu-button {
+  pointer-events: auto;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.control-center {
+  position: absolute;
+  inset: 44px 0 0;
+  z-index: 8;
+  padding: 12px;
+  background: rgba(17, 24, 39, 0.35);
+  backdrop-filter: blur(18px);
+}
+
+.control-center-panel {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.control-center-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.control-center-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.control-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--screen-bg);
+  color: var(--text);
+  font-size: 20px;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.control-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--screen-bg);
+  color: var(--text);
+  text-align: left;
+}
+
+.control-toggle.active {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.control-toggle small {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.control-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.control-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--screen-bg);
+  font-size: 13px;
+}
+
+.control-slider span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.control-slider input {
+  width: 100%;
+  accent-color: #2563eb;
+}
+
+.control-music {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--screen-bg);
+}
+
+.control-music div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.control-music strong,
+.control-music span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.control-music span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.control-music button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.power-menu {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.power-menu-panel {
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.power-menu-panel h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.power-menu-panel button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--screen-bg);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.power-menu-panel .emergency-mode {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #fff;
+}
+
+.phone.powered-off .status-bar,
+.phone.powered-off .dynamic-island,
+.phone.powered-off .wallpaper,
+.phone.powered-off .home-indicator,
+.phone.powered-off .control-center,
+.phone.powered-off .power-menu {
+  display: none;
+}
+
+.phone.powered-off .screen {
+  background: #000;
+}
+
+.phone.powered-off #screen-content {
+  inset: 0;
+}
+
+.power-off-screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #000;
+  color: #fff;
+}
+
+.power-off-symbol {
+  font-size: 64px;
+}
+
+.power-off-screen p {
+  margin: 0;
+  color: #9ca3af;
+}
+
+.power-off-screen button {
+  padding: 12px 20px;
+  border: 1px solid #4b5563;
+  border-radius: 14px;
+  background: #1f2937;
+  color: #fff;
+  font-weight: 700;
+}
+
+.emergency-screen {
+  justify-content: center;
+  gap: 12px;
+}
+
+.emergency-symbol {
+  font-size: 64px;
+}
+
+.emergency-screen h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.emergency-screen p {
+  margin: 0 0 16px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
 @media (max-width: 480px), (max-height: 700px) {
   body {
     background: #111827;

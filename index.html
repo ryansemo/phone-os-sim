@@ -17,12 +17,16 @@
           <header class="status-bar">
             <span id="status-time">09:41</span>
             <span class="status-icons">
+              <button class="power-menu-button" data-action="power-button" aria-label="Power options">⏻</button>
+              <button class="control-center-button" id="control-center-button" data-action="toggle-control-center" aria-label="Open Control Center" aria-expanded="false">☰</button>
               <span id="wifi-icon" aria-label="Wi-Fi">●</span>
               <span id="bluetooth-icon" aria-label="Bluetooth">ᛮ</span>
               <span class="battery" aria-label="Battery 84 percent"><span id="battery-level"></span></span>
             </span>
           </header>
           <main id="screen-content" aria-live="polite"></main>
+          <div class="control-center" id="control-center" hidden></div>
+          <div class="power-menu" id="power-menu" hidden></div>
           <button class="home-indicator" id="home-indicator" aria-label="Go home"></button>
         </div>
       </div>
