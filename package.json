@@ -1,0 +1,9 @@
+{
+  "name": "pulse-os-sim",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A dependency-free interactive phone OS simulator",
+  "scripts": {
+    "test": "node --test"
+  }
+}
