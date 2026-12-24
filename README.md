@@ -9,7 +9,8 @@ Open `index.html` in a browser. No installation or build step is required.
 ## Features
 
 - Lock screen with notifications and unlock control
-- Home screen with app grid and dock
+- Minimal searchable launcher with 27 apps
+- Calculator and 19 additional utility apps
 - Messages with multiple conversations and sending
 - Notes with selecting and adding notes
 - Clock with analog and digital displays, alarms, and ringtone previews

@@ -34,10 +34,14 @@ function greeting(clock) {
   return 'Good evening';
 }
 
+function appColor(id) {
+  return APP_COLORS[id] || '#64748b';
+}
+
 function appButton(app) {
   return `
     <button class="app-button" data-action="open-app" data-id="${app.id}">
-      <span class="app-icon" style="--app-color:${APP_COLORS[app.id]}">${app.icon}</span>
+      <span class="app-icon" style="--app-color:${appColor(app.id)}">${app.icon}</span>
       <span>${app.name}</span>
     </button>`;
 }
@@ -65,16 +69,14 @@ function renderLockScreen(state) {
 }
 
 function renderHomeScreen(state) {
-  const gridApps = PhoneOS.APPS.filter((app) => !app.dock);
-  const dockApps = PhoneOS.APPS.filter((app) => app.dock);
   return `
     <section class="home-screen">
       <div class="home-greeting">
         <span>${escapeHTML(state.date)}</span>
         <h1>${greeting(state.clock)}</h1>
       </div>
-      <div class="app-grid">${gridApps.map(appButton).join('')}</div>
-      <div class="dock">${dockApps.map(appButton).join('')}</div>
+      <input class="app-search" data-input="app-search" placeholder="Search apps" aria-label="Search apps">
+      <div class="app-grid all-apps">${PhoneOS.APPS.map(appButton).join('')}</div>
     </section>`;
 }
 
@@ -149,6 +151,45 @@ function renderCamera(state) {
         <span>${state.camera.captures} captures</span>
         <button class="shutter" data-action="capture-photo" aria-label="Take photo"></button>
         <span></span>
+      </div>
+    </div>`;
+}
+
+function renderCalculator(state) {
+  return `
+    <div class="calculator-app">
+      <div class="calculator-display">${escapeHTML(state.calculatorDisplay)}</div>
+      <div class="calculator-keys">
+        <button class="clear" data-action="calculator-clear">C</button>
+        <button class="operator" data-action="calculator-operator" data-value="÷">÷</button>
+        <button class="operator" data-action="calculator-operator" data-value="×">×</button>
+        <button data-action="calculator-input" data-value="7">7</button>
+        <button data-action="calculator-input" data-value="8">8</button>
+        <button data-action="calculator-input" data-value="9">9</button>
+        <button data-action="calculator-input" data-value="4">4</button>
+        <button data-action="calculator-input" data-value="5">5</button>
+        <button data-action="calculator-input" data-value="6">6</button>
+        <button data-action="calculator-input" data-value="1">1</button>
+        <button data-action="calculator-input" data-value="2">2</button>
+        <button data-action="calculator-input" data-value="3">3</button>
+        <button data-action="calculator-input" data-value="0">0</button>
+        <button class="operator" data-action="calculator-operator" data-value="+">+</button>
+        <button class="operator" data-action="calculator-operator" data-value="−">−</button>
+        <button class="equals" data-action="calculator-equals">=</button>
+      </div>
+    </div>`;
+}
+
+function renderUtilityApp(app) {
+  return `
+    <div class="utility-app">
+      <div class="utility-hero">
+        <div class="utility-icon">${app.icon}</div>
+        <h2>${escapeHTML(app.name)}</h2>
+        <p>${escapeHTML(app.description)}</p>
+      </div>
+      <div class="utility-list">
+        ${app.items.map((item) => `<div class="utility-item">${escapeHTML(item)}</div>`).join('')}
       </div>
     </div>`;
 }
@@ -236,11 +277,13 @@ function renderApp(state) {
   if (app.id === 'clock') body = renderClock(state);
   if (app.id === 'settings') body = renderSettings(state);
   if (app.id === 'weather') body = renderWeather(state);
+  if (app.id === 'calculator') body = renderCalculator(state);
+  if (app.description && app.items) body = renderUtilityApp(app);
   return `
     <section class="app-screen">
       <header class="app-header">
         <button class="back-button" data-action="home" aria-label="Back to home">‹</button>
-        <span class="app-header-icon" style="--app-color:${APP_COLORS[app.id]}">${app.icon}</span>
+        <span class="app-header-icon" style="--app-color:${appColor(app.id)}">${app.icon}</span>
         <h1>${app.name}</h1>
         <span></span>
       </header>
@@ -322,12 +365,24 @@ document.addEventListener('click', (event) => {
   if (action === 'toggle-alarm') os.toggleAlarm();
   if (action === 'select-ringtone') os.selectRingtone(target.dataset.id);
   if (action === 'preview-ringtone') previewRingtone(target.dataset.id);
+  if (action === 'calculator-input') os.calculatorInput(target.dataset.value);
+  if (action === 'calculator-operator') os.calculatorOperatorAction(target.dataset.value);
+  if (action === 'calculator-equals') os.calculatorEquals();
+  if (action === 'calculator-clear') os.calculatorClear();
   if (action === 'capture-photo') {
     os.capturePhoto();
     setTimeout(() => os.clearFlash(), 180);
   }
   if (action === 'dismiss-notification') os.dismissNotification(Number(target.dataset.id));
   if (action === 'lock') os.lock();
+});
+
+document.addEventListener('input', (event) => {
+  if (!event.target.matches('[data-input="app-search"]')) return;
+  const query = event.target.value.trim().toLowerCase();
+  document.querySelectorAll('.all-apps .app-button').forEach((button) => {
+    button.hidden = !button.textContent.toLowerCase().includes(query);
+  });
 });
 
 document.addEventListener('change', (event) => {

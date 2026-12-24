@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PhoneOS, formatClock } = require('../os.js');
+const { APPS, PhoneOS, formatClock } = require('../os.js');
 
 function createOS() {
   return new PhoneOS(new Date(2026, 0, 1, 9, 41));
@@ -117,6 +117,34 @@ test('formats clocks with padded minutes', () => {
   const os = createOS();
   os.tick(new Date(2026, 0, 1, 10, 6));
   assert.equal(os.getState().clock, '10:06');
+});
+
+test('includes 27 apps with 20 additional utility apps', () => {
+  const utilityIds = [
+    'calculator', 'calendar', 'contacts', 'files', 'gallery', 'maps', 'reminders', 'wallet',
+    'books', 'news', 'sports', 'health', 'home', 'store', 'translate', 'voice-memos',
+    'videos', 'podcasts', 'compass', 'timer'
+  ];
+  assert.equal(utilityIds.length, 20);
+  assert.equal(APPS.length, 27);
+  utilityIds.forEach((id) => assert.ok(APPS.some((app) => app.id === id)));
+});
+
+test('calculates with the calculator app', () => {
+  const os = createOS();
+  os.calculatorInput('7');
+  os.calculatorOperatorAction('×');
+  os.calculatorInput('8');
+  os.calculatorEquals();
+  assert.equal(os.getState().calculatorDisplay, '56');
+  os.calculatorClear();
+  assert.equal(os.getState().calculatorDisplay, '0');
+  os.calculatorInput('1');
+  os.calculatorInput('2');
+  os.calculatorOperatorAction('+');
+  os.calculatorInput('3');
+  os.calculatorEquals();
+  assert.equal(os.getState().calculatorDisplay, '15');
 });
 
 test('includes the clock app and crystal chime ringtone', () => {

@@ -23,12 +23,49 @@
     { id: 'mono', name: 'Mono' }
   ];
 
+  const UTILITY_APPS = [
+    { id: 'calculator', name: 'Calculator', icon: '🧮' },
+    { id: 'calendar', name: 'Calendar', icon: '📅', description: 'January 2026', items: ['Thu 1 · New Year', 'Fri 2 · Weekend', 'Sat 3 · Weekend', 'Sun 4 · Weekend'] },
+    { id: 'contacts', name: 'Contacts', icon: '👥', description: 'People', items: ['Maya · Messages', 'Alex · Messages', 'Sam · Mobile', 'Jamie · Mobile'] },
+    { id: 'files', name: 'Files', icon: '📁', description: 'Storage', items: ['Documents · 12 items', 'Photos · 48 items', 'Downloads · 7 items'] },
+    { id: 'gallery', name: 'Gallery', icon: '🖼️', description: 'Recents', items: ['Aurora · Wallpaper', 'Sunset · Wallpaper', 'Ocean · Wallpaper'] },
+    { id: 'maps', name: 'Maps', icon: '🗺️', description: 'San Francisco', items: ['Home · 2 min', 'Work · 12 min', 'Gym · 8 min'] },
+    { id: 'reminders', name: 'Reminders', icon: '✅', description: 'Today', items: ['Buy milk', 'Call Maya', 'Finish project'] },
+    { id: 'wallet', name: 'Wallet', icon: '💳', description: 'Cards', items: ['Pulse Card · 4821', 'Travel Card · 1092'] },
+    { id: 'books', name: 'Books', icon: '📚', description: 'Reading', items: ['The Design of Everyday Things', 'Thinking in Systems', 'A Pattern Language'] },
+    { id: 'news', name: 'News', icon: '📰', description: 'Top stories', items: ['Technology · 5 min read', 'Design · 4 min read', 'Science · 6 min read'] },
+    { id: 'sports', name: 'Sports', icon: '🏀', description: 'Scores', items: ['Lakers 102 · 98 Celtics', 'Yankees 4 · 3 Red Sox', 'Arsenal 2 · 1 City'] },
+    { id: 'health', name: 'Health', icon: '❤️', description: 'Today', items: ['Steps · 8,432', 'Heart rate · 72 bpm', 'Sleep · 7h 12m'] },
+    { id: 'home', name: 'Home', icon: '🏠', description: 'Devices', items: ['Living room · On', 'Kitchen · Off', 'Bedroom · On'] },
+    { id: 'store', name: 'Store', icon: '🛍️', description: 'Featured', items: ['Pulse Notes', 'Pulse Music', 'Pulse Camera'] },
+    { id: 'translate', name: 'Translate', icon: '🌐', description: 'Phrasebook', items: ['Hello · Hola', 'Thank you · Gracias', 'Good morning · Buenos días'] },
+    { id: 'voice-memos', name: 'Voice Memos', icon: '🎙️', description: 'Recordings', items: ['Idea · 0:24', 'Reminder · 0:18', 'Song · 1:02'] },
+    { id: 'videos', name: 'Videos', icon: '🎬', description: 'Watch later', items: ['Design basics', 'Phone UI trends', 'Minimal setup'] },
+    { id: 'podcasts', name: 'Podcasts', icon: '🎧', description: 'Episodes', items: ['The Simple Life · 32 min', 'Tech Weekly · 45 min'] },
+    { id: 'compass', name: 'Compass', icon: '🧭', description: 'Heading', items: ['North · 0°', 'Northeast · 45°', 'East · 90°'] },
+    { id: 'timer', name: 'Timer', icon: '⏱️', description: 'Timers', items: ['Tea · 5 min', 'Workout · 20 min', 'Break · 10 min'] }
+  ];
+
+  APPS.push(...UTILITY_APPS);
+
   function formatClock(date) {
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   }
 
   function formatDate(date) {
     return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  function calculate(left, right, operator) {
+    if (operator === '+') return left + right;
+    if (operator === '−') return left - right;
+    if (operator === '×') return left * right;
+    if (operator === '÷') return right === 0 ? 0 : left / right;
+    return right;
+  }
+
+  function formatResult(value) {
+    return String(Math.round(value * 1000000) / 1000000);
   }
 
   function createInitialState(now = new Date()) {
@@ -88,6 +125,10 @@
         { id: 'soft', name: 'Soft Pulse' },
         { id: 'crystal', name: 'Crystal Chime', src: 'assets/crystal-chime.mp3' }
       ],
+      calculatorDisplay: '0',
+      calculatorAccumulator: null,
+      calculatorOperator: null,
+      calculatorWaiting: false,
       notifications: [
         { id: 1, app: 'Messages', title: 'Maya', body: 'Are we still on for today?' }
       ]
@@ -276,6 +317,70 @@
         return;
       }
       this.state = { ...this.state, wallpaper: id };
+      this.emit();
+    }
+
+    calculatorInput(value) {
+      if (!/^\d$/.test(value)) {
+        return;
+      }
+      const display = this.state.calculatorWaiting || this.state.calculatorDisplay === '0'
+        ? value
+        : this.state.calculatorDisplay + value;
+      this.state = { ...this.state, calculatorDisplay: display, calculatorWaiting: false };
+      this.emit();
+    }
+
+    calculatorOperatorAction(operator) {
+      if (!['+', '−', '×', '÷'].includes(operator)) {
+        return;
+      }
+      const display = Number(this.state.calculatorDisplay);
+      let accumulator = this.state.calculatorAccumulator;
+      if (this.state.calculatorOperator) {
+        if (!this.state.calculatorWaiting) {
+          accumulator = calculate(accumulator, display, this.state.calculatorOperator);
+        }
+      } else {
+        accumulator = display;
+      }
+      this.state = {
+        ...this.state,
+        calculatorDisplay: formatResult(accumulator),
+        calculatorAccumulator: accumulator,
+        calculatorOperator: operator,
+        calculatorWaiting: true
+      };
+      this.emit();
+    }
+
+    calculatorEquals() {
+      if (!this.state.calculatorOperator || this.state.calculatorAccumulator === null) {
+        return;
+      }
+      const result = calculate(
+        this.state.calculatorAccumulator,
+        Number(this.state.calculatorDisplay),
+        this.state.calculatorOperator
+      );
+      this.state = {
+        ...this.state,
+        calculatorDisplay: formatResult(result),
+        calculatorAccumulator: null,
+        calculatorOperator: null,
+        calculatorWaiting: true
+      };
+      this.emit();
+    }
+
+    calculatorClear() {
+      this.state = {
+        ...this.state,
+        calculatorDisplay: '0',
+        calculatorAccumulator: null,
+        calculatorOperator: null,
+        calculatorWaiting: false
+      };
       this.emit();
     }
 
