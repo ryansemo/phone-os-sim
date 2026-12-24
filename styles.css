@@ -712,6 +712,131 @@ input:focus-visible {
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2);
 }
 
+.clock-app {
+  padding: 18px 20px 24px;
+  text-align: center;
+}
+
+.analog-clock {
+  position: relative;
+  width: 170px;
+  height: 170px;
+  margin: 10px auto 18px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2), inset 0 0 0 8px var(--screen-bg);
+}
+
+.clock-hand {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 999px;
+  background: var(--text);
+  transform-origin: 50% 100%;
+}
+
+.hour-hand {
+  height: 44px;
+}
+
+.minute-hand {
+  height: 62px;
+  background: #f59e0b;
+}
+
+.clock-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.digital-clock {
+  font-size: 48px;
+  font-weight: 300;
+  letter-spacing: -0.05em;
+}
+
+.clock-app .muted {
+  margin: 4px 0 18px;
+}
+
+.alarm-panel {
+  padding: 0 4px;
+  text-align: left;
+}
+
+.alarm-time-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.alarm-time-label input {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.alarm-panel h3 {
+  margin: 20px 0 10px;
+  font-size: 14px;
+}
+
+.ringtone-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ringtone-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.ringtone-row.selected {
+  border-color: #f59e0b;
+}
+
+.ringtone-select {
+  flex: 1;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font-weight: 600;
+}
+
+.preview-button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .settings-app {
   padding: 16px;
 }

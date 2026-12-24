@@ -11,6 +11,7 @@
     { id: 'notes', name: 'Notes', icon: '📝', dock: false },
     { id: 'music', name: 'Music', icon: '🎵', dock: true },
     { id: 'camera', name: 'Camera', icon: '📷', dock: true },
+    { id: 'clock', name: 'Clock', icon: '⏰', dock: true },
     { id: 'settings', name: 'Settings', icon: '⚙️', dock: false },
     { id: 'weather', name: 'Weather', icon: '☀️', dock: false }
   ];
@@ -78,6 +79,15 @@
       playing: false,
       progress: 32,
       camera: { captures: 0, flash: false },
+      alarmEnabled: false,
+      alarmTime: '07:30',
+      selectedRingtone: 'crystal',
+      lastAlarmDate: null,
+      ringtones: [
+        { id: 'classic', name: 'Classic Bell' },
+        { id: 'soft', name: 'Soft Pulse' },
+        { id: 'crystal', name: 'Crystal Chime', src: 'assets/crystal-chime.mp3' }
+      ],
       notifications: [
         { id: 1, app: 'Messages', title: 'Maya', body: 'Are we still on for today?' }
       ]
@@ -106,10 +116,23 @@
     tick(now = new Date()) {
       const clock = formatClock(now);
       const date = formatDate(now);
-      if (clock === this.state.clock && date === this.state.date) {
+      const day = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+      let notifications = this.state.notifications;
+      let lastAlarmDate = this.state.lastAlarmDate;
+      if (this.state.alarmEnabled && clock === this.state.alarmTime && lastAlarmDate !== day) {
+        const ringtone = this.state.ringtones.find((item) => item.id === this.state.selectedRingtone);
+        notifications = [{
+          id: Date.now(),
+          app: 'Clock',
+          title: 'Alarm',
+          body: `${clock} · ${ringtone ? ringtone.name : 'Ringtone'}`
+        }, ...notifications];
+        lastAlarmDate = day;
+      }
+      if (clock === this.state.clock && date === this.state.date && notifications === this.state.notifications) {
         return;
       }
-      this.state = { ...this.state, clock, date };
+      this.state = { ...this.state, clock, date, notifications, lastAlarmDate };
       this.emit();
     }
 
@@ -253,6 +276,27 @@
         return;
       }
       this.state = { ...this.state, wallpaper: id };
+      this.emit();
+    }
+
+    setAlarmTime(time) {
+      if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+        return;
+      }
+      this.state = { ...this.state, alarmTime: time, lastAlarmDate: null };
+      this.emit();
+    }
+
+    toggleAlarm() {
+      this.state = { ...this.state, alarmEnabled: !this.state.alarmEnabled, lastAlarmDate: null };
+      this.emit();
+    }
+
+    selectRingtone(id) {
+      if (!this.state.ringtones.some((ringtone) => ringtone.id === id)) {
+        return;
+      }
+      this.state = { ...this.state, selectedRingtone: id };
       this.emit();
     }
 

@@ -119,6 +119,49 @@ test('formats clocks with padded minutes', () => {
   assert.equal(os.getState().clock, '10:06');
 });
 
+test('includes the clock app and crystal chime ringtone', () => {
+  const os = createOS();
+  os.unlock();
+  os.openApp('clock');
+  assert.equal(os.getState().activeApp, 'clock');
+  const crystal = os.getState().ringtones.find((ringtone) => ringtone.id === 'crystal');
+  assert.equal(crystal.name, 'Crystal Chime');
+  assert.equal(crystal.src, 'assets/crystal-chime.mp3');
+});
+
+test('selects a valid ringtone', () => {
+  const os = createOS();
+  os.selectRingtone('soft');
+  assert.equal(os.getState().selectedRingtone, 'soft');
+  os.selectRingtone('unknown');
+  assert.equal(os.getState().selectedRingtone, 'soft');
+});
+
+test('updates and toggles the alarm', () => {
+  const os = createOS();
+  os.setAlarmTime('06:45');
+  assert.equal(os.getState().alarmTime, '06:45');
+  os.setAlarmTime('25:00');
+  assert.equal(os.getState().alarmTime, '06:45');
+  os.toggleAlarm();
+  assert.equal(os.getState().alarmEnabled, true);
+  os.toggleAlarm();
+  assert.equal(os.getState().alarmEnabled, false);
+});
+
+test('creates one alarm notification per day', () => {
+  const os = createOS();
+  const initialNotifications = os.getState().notifications.length;
+  os.setAlarmTime('09:41');
+  os.toggleAlarm();
+  os.tick(new Date(2026, 0, 1, 9, 41));
+  assert.equal(os.getState().notifications.length, initialNotifications + 1);
+  assert.equal(os.getState().notifications[0].app, 'Clock');
+  assert.match(os.getState().notifications[0].body, /Crystal Chime/);
+  os.tick(new Date(2026, 0, 1, 9, 41));
+  assert.equal(os.getState().notifications.length, initialNotifications + 1);
+});
+
 test('notifies subscribers and supports unsubscribing', () => {
   const os = createOS();
   let calls = 0;

@@ -13,6 +13,7 @@ const APP_COLORS = {
   notes: '#ffd60a',
   music: '#ff375f',
   camera: '#64748b',
+  clock: '#f59e0b',
   settings: '#8e8e93',
   weather: '#0a84ff'
 };
@@ -152,6 +153,37 @@ function renderCamera(state) {
     </div>`;
 }
 
+function renderClock(state) {
+  const [hours, minutes] = state.clock.split(':').map(Number);
+  const hourAngle = ((hours % 12) + minutes / 60) * 30;
+  const minuteAngle = minutes * 6;
+  return `
+    <div class="clock-app">
+      <div class="analog-clock" aria-label="Analog clock">
+        <span class="clock-hand hour-hand" style="transform:rotate(${hourAngle}deg)"></span>
+        <span class="clock-hand minute-hand" style="transform:rotate(${minuteAngle}deg)"></span>
+        <span class="clock-center"></span>
+      </div>
+      <div class="digital-clock">${state.clock}</div>
+      <p class="muted">${escapeHTML(state.date)}</p>
+      <div class="alarm-panel">
+        <div class="setting-row">
+          <span>Alarm</span>
+          <button class="toggle ${state.alarmEnabled ? 'on' : ''}" data-action="toggle-alarm" aria-pressed="${state.alarmEnabled}"><span></span></button>
+        </div>
+        <label class="alarm-time-label">Time<input type="time" data-input="alarm-time" value="${state.alarmTime}"></label>
+        <h3>Ringtone</h3>
+        <div class="ringtone-list">
+          ${state.ringtones.map((ringtone) => `
+            <div class="ringtone-row ${state.selectedRingtone === ringtone.id ? 'selected' : ''}">
+              <button class="ringtone-select" data-action="select-ringtone" data-id="${ringtone.id}">${escapeHTML(ringtone.name)}</button>
+              <button class="preview-button" data-action="preview-ringtone" data-id="${ringtone.id}">Preview</button>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
 function renderSettings(state) {
   return `
     <div class="settings-app">
@@ -201,6 +233,7 @@ function renderApp(state) {
   if (app.id === 'notes') body = renderNotes(state);
   if (app.id === 'music') body = renderMusic(state);
   if (app.id === 'camera') body = renderCamera(state);
+  if (app.id === 'clock') body = renderClock(state);
   if (app.id === 'settings') body = renderSettings(state);
   if (app.id === 'weather') body = renderWeather(state);
   return `
@@ -237,6 +270,40 @@ function render() {
   }
 }
 
+let previewAudio = null;
+let audioContext = null;
+
+function previewRingtone(id) {
+  const ringtone = os.getState().ringtones.find((item) => item.id === id);
+  if (!ringtone) return;
+  if (previewAudio) {
+    previewAudio.pause();
+    previewAudio = null;
+  }
+  if (ringtone.src) {
+    previewAudio = new Audio(ringtone.src);
+    previewAudio.play().catch(() => {});
+    return;
+  }
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  audioContext = audioContext || new AudioContextClass();
+  const notes = id === 'classic' ? [523.25, 659.25, 783.99] : [392, 493.88, 587.33];
+  notes.forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const start = audioContext.currentTime + index * 0.18;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.2, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.18);
+  });
+}
+
 document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
@@ -252,12 +319,21 @@ document.addEventListener('click', (event) => {
   if (action === 'set-wallpaper') os.setWallpaper(target.dataset.id);
   if (action === 'toggle-music') os.toggleMusic();
   if (action === 'next-track') os.nextTrack();
+  if (action === 'toggle-alarm') os.toggleAlarm();
+  if (action === 'select-ringtone') os.selectRingtone(target.dataset.id);
+  if (action === 'preview-ringtone') previewRingtone(target.dataset.id);
   if (action === 'capture-photo') {
     os.capturePhoto();
     setTimeout(() => os.clearFlash(), 180);
   }
   if (action === 'dismiss-notification') os.dismissNotification(Number(target.dataset.id));
   if (action === 'lock') os.lock();
+});
+
+document.addEventListener('change', (event) => {
+  if (event.target.matches('[data-input="alarm-time"]')) {
+    os.setAlarmTime(event.target.value);
+  }
 });
 
 document.addEventListener('submit', (event) => {

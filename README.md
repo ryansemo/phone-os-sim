@@ -12,6 +12,7 @@ Open `index.html` in a browser. No installation or build step is required.
 - Home screen with app grid and dock
 - Messages with multiple conversations and sending
 - Notes with selecting and adding notes
+- Clock with analog and digital displays, alarms, and ringtone previews
 - Music player with play, pause, and track controls
 - Simulated camera with capture flash
 - Settings for Wi-Fi, Bluetooth, dark mode, and wallpapers
@@ -36,4 +37,5 @@ The tests use Node's built-in test runner and require no dependencies.
 - `styles.css` — responsive phone and app styling
 - `os.js` — simulator state and actions
 - `app.js` — browser rendering and events
+- `assets/crystal-chime.mp3` — uploaded bell-like arpeggio used as the Crystal Chime ringtone
 - `tests/os.test.js` — state and interaction tests
