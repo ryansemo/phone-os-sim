@@ -82,6 +82,10 @@
       isPoweredOff: false,
       powerMenuOpen: false,
       emergencyMode: false,
+      sirenActive: false,
+      locationShared: false,
+      emergencyCallProgress: 0,
+      emergencyCallActive: false,
       airplaneMode: false,
       flashlight: false,
       brightness: 80,
@@ -519,6 +523,35 @@
         powerMenuOpen: false,
         controlCenterOpen: false
       };
+      this.emit();
+    }
+
+    toggleSiren() {
+      this.state = { ...this.state, sirenActive: !this.state.sirenActive };
+      this.emit();
+    }
+
+    toggleLocationSharing() {
+      this.state = { ...this.state, locationShared: !this.state.locationShared };
+      this.emit();
+    }
+
+    setEmergencyCallProgress(value) {
+      const progress = Number(value);
+      if (Number.isNaN(progress)) {
+        return;
+      }
+      const emergencyCallProgress = Math.max(0, Math.min(100, Math.round(progress)));
+      this.state = {
+        ...this.state,
+        emergencyCallProgress,
+        emergencyCallActive: emergencyCallProgress === 100
+      };
+      this.emit();
+    }
+
+    cancelEmergencyCall() {
+      this.state = { ...this.state, emergencyCallProgress: 0, emergencyCallActive: false };
       this.emit();
     }
 

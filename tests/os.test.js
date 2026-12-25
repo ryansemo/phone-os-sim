@@ -263,6 +263,38 @@ test('restarts and enters emergency mode', () => {
   assert.equal(os.getState().isLocked, true);
 });
 
+test('controls emergency siren, flashlight, and location sharing', () => {
+  const os = createOS();
+  os.enableEmergencyMode();
+  os.toggleSiren();
+  assert.equal(os.getState().sirenActive, true);
+  os.toggleSiren();
+  assert.equal(os.getState().sirenActive, false);
+  os.toggleFlashlight();
+  assert.equal(os.getState().flashlight, true);
+  os.toggleLocationSharing();
+  assert.equal(os.getState().locationShared, true);
+  os.toggleLocationSharing();
+  assert.equal(os.getState().locationShared, false);
+});
+
+test('slides to call 911 and cancels the call', () => {
+  const os = createOS();
+  os.enableEmergencyMode();
+  os.setEmergencyCallProgress(50);
+  assert.equal(os.getState().emergencyCallProgress, 50);
+  assert.equal(os.getState().emergencyCallActive, false);
+  os.setEmergencyCallProgress(100);
+  assert.equal(os.getState().emergencyCallProgress, 100);
+  assert.equal(os.getState().emergencyCallActive, true);
+  os.cancelEmergencyCall();
+  assert.equal(os.getState().emergencyCallProgress, 0);
+  assert.equal(os.getState().emergencyCallActive, false);
+  os.setEmergencyCallProgress(150);
+  assert.equal(os.getState().emergencyCallProgress, 100);
+  assert.equal(os.getState().emergencyCallActive, true);
+});
+
 test('notifies subscribers and supports unsubscribing', () => {
   const os = createOS();
   let calls = 0;
