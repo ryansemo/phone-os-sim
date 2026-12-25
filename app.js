@@ -112,15 +112,46 @@ function renderControlCenter(state) {
     </div>`;
 }
 
+function renderEmergencyScreen(state) {
+  return `
+    <section class="emergency-screen">
+      <header class="emergency-header">
+        <span>⏻ Emergency Mode</span>
+        <button data-action="power-button">Power</button>
+      </header>
+      <div class="emergency-actions">
+        <button class="emergency-action ${state.sirenActive ? 'active' : ''}" data-action="toggle-siren" aria-pressed="${state.sirenActive}">
+          <span class="emergency-action-icon">🔊</span>
+          <strong>Siren</strong>
+          <small>${state.sirenActive ? 'On' : 'Off'}</small>
+        </button>
+        <button class="emergency-action ${state.flashlight ? 'active' : ''}" data-action="toggle-flashlight" aria-pressed="${state.flashlight}">
+          <span class="emergency-action-icon">🔦</span>
+          <strong>Flashlight</strong>
+          <small>${state.flashlight ? 'On' : 'Off'}</small>
+        </button>
+        <button class="emergency-action ${state.locationShared ? 'active' : ''}" data-action="toggle-location" aria-pressed="${state.locationShared}">
+          <span class="emergency-action-icon">📍</span>
+          <strong>Share location</strong>
+          <small>${state.locationShared ? 'Shared' : 'Off'}</small>
+        </button>
+      </div>
+      <div class="emergency-call-panel">
+        ${state.emergencyCallActive ? `
+          <p>Calling 911...</p>
+          <button class="cancel-emergency-call" data-action="cancel-emergency-call">Cancel call</button>
+        ` : `
+          <label for="emergency-call-slider">Slide to call 911</label>
+          <input id="emergency-call-slider" type="range" min="0" max="100" value="${state.emergencyCallProgress}" data-input="emergency-call">
+          <div class="emergency-call-labels"><span>911</span><span>→</span></div>
+        `}
+      </div>
+    </section>`;
+}
+
 function renderLockScreen(state) {
   if (state.emergencyMode) {
-    return `
-      <section class="lock-screen emergency-screen">
-        <div class="emergency-symbol">⏻</div>
-        <h1>Emergency Mode</h1>
-        <p>Essential functions only</p>
-        <button class="unlock-button" data-action="power-button">Power options</button>
-      </section>`;
+    return renderEmergencyScreen(state);
   }
   const notifications = state.notifications.length
     ? state.notifications.map((notification) => `
@@ -368,6 +399,7 @@ function renderApp(state) {
 
 function render() {
   const state = os.getState();
+  if (!state.sirenActive) stopSiren();
   phone.classList.toggle('light', !state.darkMode);
   phone.classList.toggle('app-open', !state.isLocked && Boolean(state.activeApp));
   phone.classList.toggle('powered-off', state.isPoweredOff);
@@ -398,6 +430,44 @@ function render() {
 
 let previewAudio = null;
 let audioContext = null;
+let sirenOscillator = null;
+let sirenLfo = null;
+
+function startSiren() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  audioContext = audioContext || new AudioContextClass();
+  audioContext.resume().catch(() => {});
+  stopSiren();
+  const oscillator = audioContext.createOscillator();
+  const lfo = audioContext.createOscillator();
+  const lfoGain = audioContext.createGain();
+  const gain = audioContext.createGain();
+  oscillator.type = 'sawtooth';
+  oscillator.frequency.value = 800;
+  lfo.frequency.value = 2;
+  lfoGain.gain.value = 400;
+  lfo.connect(lfoGain);
+  lfoGain.connect(oscillator.frequency);
+  gain.gain.value = 0.08 * (os.getState().volume / 100);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start();
+  lfo.start();
+  sirenOscillator = oscillator;
+  sirenLfo = lfo;
+}
+
+function stopSiren() {
+  if (sirenOscillator) {
+    sirenOscillator.stop();
+    sirenOscillator = null;
+  }
+  if (sirenLfo) {
+    sirenLfo.stop();
+    sirenLfo = null;
+  }
+}
 
 function previewRingtone(id) {
   const ringtone = os.getState().ringtones.find((item) => item.id === id);
@@ -441,6 +511,16 @@ document.addEventListener('click', (event) => {
   if (action === 'shut-down') os.shutdown();
   if (action === 'restart') os.restart();
   if (action === 'emergency-mode') os.enableEmergencyMode();
+  if (action === 'toggle-siren') {
+    if (os.getState().sirenActive) {
+      stopSiren();
+    } else {
+      startSiren();
+    }
+    os.toggleSiren();
+  }
+  if (action === 'toggle-location') os.toggleLocationSharing();
+  if (action === 'cancel-emergency-call') os.cancelEmergencyCall();
   if (action === 'close-power-menu') os.closePowerMenu();
   if (action === 'home') os.goHome();
   if (action === 'open-app') os.openApp(target.dataset.id);
@@ -488,6 +568,9 @@ document.addEventListener('change', (event) => {
   }
   if (event.target.matches('[data-input="volume"]')) {
     os.setVolume(event.target.value);
+  }
+  if (event.target.matches('[data-input="emergency-call"]')) {
+    os.setEmergencyCallProgress(event.target.value);
   }
 });
 

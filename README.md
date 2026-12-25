@@ -11,6 +11,7 @@ Open `index.html` in a browser. No installation or build step is required.
 - Lock screen with notifications and unlock control
 - Control Center with quick toggles, brightness, volume, and music controls
 - Power menu with shut down, restart, and emergency mode
+- Emergency mode with siren, flashlight, location sharing, and slide-to-call 911
 - Minimal searchable launcher with 27 apps
 - Calculator and 19 additional utility apps
 - Messages with multiple conversations and sending
